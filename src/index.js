@@ -1,15 +1,38 @@
 module.exports = {
-  tracker,
+  tracker, readGame: chessComReport,
   async onInit(api) {
     const { browser, readChessComBoard } = api.host;
-    if (!readChessComBoard) throw Error("Chess.com requires Saltshaker 3.20.6 or newer.");
+    if (!readChessComBoard || !api.stats?.registerChessCom) throw Error("Chess.com requires Saltshaker 3.20.7 or newer.");
+    const observe = api.stats.registerChessCom(chessComReport);
     const events = ["WindowClosed", "Navigated"];
     let active = true, generation = 0, timer, id, update;
-    let route;
+    let route, current, misses = 0, retry = 0;
+    function leave() {
+      if (current) api.sendEvent("disconnect", current.room, current.seat);
+      current = undefined;
+      retry = 0;
+    }
+    function match(next) {
+      if (!next) return leave();
+      if (current?.room !== next.room || current.seat !== next.seat) {
+        leave();
+        current = next;
+        api.sendEvent("connect", next.room, next.seat);
+      }
+      // The host checks the local profile again before queuing a public result.
+      // Recheck while playing so turning recording on mid-game also works.
+      if (Date.now() >= retry) {
+        retry = Date.now() + 5000;
+        void observe({ id: next.id, status: "started", createdAt: Date.now(), players: {
+          white: { user: { id: next.white } }, black: { user: { id: next.black } }
+        } });
+      }
+    }
     function reset({ url }) {
       const path = new URL(url).pathname;
       if (path === route) return;
       route = path;
+      leave();
       generation++;
       id = update = undefined;
     }
@@ -17,7 +40,10 @@ module.exports = {
       const start = generation;
       try {
         const board = await readChessComBoard();
-        if (!active || start !== generation || !board) return;
+        if (!active || start !== generation) return;
+        if (!board) { if (++misses >= 8) leave(); return; }
+        misses = 0;
+        match(board.match);
         if (id !== board.id) {
           id = board.id;
           update = tracker(move => {
@@ -28,14 +54,16 @@ module.exports = {
         }
         update(board);
       } catch (error) {
+        if (++misses >= 8) leave();
         if (active) api.log("[Chess.com] Board unavailable", error.message);
       } finally {
         if (active) timer = setTimeout(poll, 350);
       }
     }
     api.on("browser:Navigated", reset);
-    api.on("browser:WindowClosed", () => { active = false; clearTimeout(timer); api.stop(); });
+    api.on("browser:WindowClosed", () => { leave(); active = false; clearTimeout(timer); api.stop(); });
     this.onDispose = async () => {
+      leave();
       active = false;
       clearTimeout(timer);
       await browser.unsubscribe({ events });

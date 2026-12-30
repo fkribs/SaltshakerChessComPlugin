@@ -67,7 +67,7 @@ test("VM lifecycle, stale reads and window close", async () => {
   let resolve;
   const pending = new Promise(done => resolve = done);
   const browser = {subscribe(){},unsubscribe(){},openWindow(){},closeWindow(){}};
-  await plugin.onInit({host:{browser, readChessComBoard:()=>pending, showChessComMove:m=>seen.push(m)},
+  await plugin.onInit({stats:{registerChessCom:()=>()=>{}},host:{browser, readChessComBoard:()=>pending, showChessComMove:m=>seen.push(m)},
     log(){},on:(key,fn)=>handlers[key]=fn,stop:()=>seen.push("stop")});
   handlers["browser:WindowClosed"]();
   const game = new Chess(); game.move("e4");

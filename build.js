@@ -6,6 +6,7 @@ fs.writeFileSync("dist/index.js", [
   "const rules = {}; (function(exports){",
   read("node_modules/chess.js/dist/cjs/chess.js"),
   "})(rules);",
+  read("src/stats.js"),
   read("src/tracker.js"),
   read("src/index.js")
 ].join("\n"));

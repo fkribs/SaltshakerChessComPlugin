@@ -1,23 +1,44 @@
-# Saltshaker Chess.com
+# Saltshaker for Chess.com
 
-Open Chess.com from a development Saltshaker client (3.20.6 or newer).
-To check the integration without playing anyone, visit https://www.chess.com/analysis
-in the plugin window and play 1. e4 e5 2. Nf3. Look for g1f3 in the window
-title and the color, piece, coordinates and SAN in the local desktop log.
-Closing the window stops observation. Broadcast shares the whole window.
+Independent project. Saltshaker is not affiliated with or endorsed by Chess.com.
 
-The chess-com plugin needs bridge:browser.window and chess-com:board.read.
-The client reads one visible board in an isolated world every 350 ms.
-It returns only the board identifier, pieces and standard notation. The plugin
-replays main-line notation using chess.js and checks the resulting placement.
-Without notation it verifies single moves against changed squares. Missed
-intermediate moves cannot be recovered from a lone position. Rewinding
-without notation or attaching mid-game can leave prior rights unknown.
-Standard chess only. Site markup and routes may change.
+Install the development plugin on Saltshaker 3.20.7 or later. Sign in inside
+the plugin window and open your standard live game. Closing the window stops
+voice. Broadcast shares the entire window, including account pages.
 
-No engine, suggestions, automated play, voice, wagering or stats upload.
-Review Chess.com's rules before using third-party software in competitive play.
+## Match voice
 
-Run npm ci, npm test and npm pack. The development catalog uses the local
-tarball under SaltshakerPlugins/plugins/chess-com and its manifest SHA-256.
-The client and server must run from sibling working trees in development.
+Both opponents must run the plugin. The desktop checks the signed-in profile,
+two player labels and running clock. The server pairs different Saltshaker
+users claiming opposite seats with the same public game ID and ordered roster
+fingerprint. No public API verifies the live roster. A modified client could
+impersonate a player. No handles are registered by voice matching.
+Spectators, guests, analysis boards and finished games do not request voice.
+Voice works with recording disabled. Do not give or request help during play.
+
+## Stats
+
+In Chess settings enable recording for both sites. Chess.com results come
+from the published monthly archives, which may lag live play. The desktop
+retains a public username, game ID and retry information locally for up to
+24 hours while waiting. It can finish after the window closes. Disabling
+recording clears pending games. The signed-in profile is a local attribution
+check, not proof of account ownership.
+
+To backfill games, open the Chess.com plugin, sign in and choose Import
+Chess.com games in Chess stats. Reopen the same plugin and account to resume.
+The active plugin selects the import source. The site filter controls viewing
+only. Live and imported records share a game key. Imported games remain private.
+Reports include sealed player IDs, opponent name, rating, moves, clocks when
+available, speed, rated status and result. Standard bullet, blitz and rapid
+games up to 24 hours are supported. Offline engine review uses the existing
+Lichess plugin worker. No engine or move suggestions run in this plugin.
+
+## Development
+
+Run npm ci, npm test and npm pack. The client and server use the local
+SaltshakerPlugins development catalog in sibling working trees. To test
+move observation play e4 e5 Nf3 on the analysis board. The desktop log
+should show g1f3. The live match reader needs signed-in testing after DOM
+changes. Run electron tests/chess-com-smoke.cjs in SaltshakerClient for an
+offline fixture using the packaged build.
