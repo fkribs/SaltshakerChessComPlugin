@@ -76,3 +76,32 @@ test("VM lifecycle, stale reads and window close", async () => {
   await plugin.onDispose();
   assert.deepEqual(seen,["stop"]);
 });
+
+test("hold voice by default, switch rooms, and respect live hang-up changes", async () => {
+  let tick, changed, match;
+  const calls = [], handlers = {};
+  const context = {module:{},URL,clearTimeout(){},setTimeout(fn){ tick=fn; }};
+  require("node:vm").runInNewContext(require("node:fs").readFileSync("dist/index.js","utf8"),context);
+  const instance = context.module.exports;
+  const board = snapshot(new Chess());
+  match = {id:"12",room:"first",seat:"white"};
+  await instance.onInit({
+    settings:{get:(_,fallback)=>fallback,onChange(fn){ changed=fn; }},
+    stats:{registerChessCom:()=>()=>{}},
+    host:{browser:{subscribe(){},unsubscribe(){},openWindow(){},closeWindow(){}},readChessComBoard:()=>({...board,match})},
+    sendEvent:(...args)=>calls.push(args), log(){},on:(key,fn)=>handlers[key]=fn,stop(){}
+  });
+  match = null;
+  await tick();
+  handlers["browser:Navigated"]({url:"https://www.chess.com/play/online"});
+  assert.deepEqual(calls,[["connect","first","white"]]);
+  match = {id:"13",room:"second",seat:"black"};
+  await tick();
+  assert.deepEqual(calls.slice(1),[["disconnect","first","white"],["connect","second","black"]]);
+  changed({key:"hangupOnGameEnd",value:true});
+  match = null;
+  await tick();
+  assert.deepEqual(calls[3],["disconnect","second","black"]);
+  await instance.onDispose();
+  assert.equal(calls.length,4);
+});

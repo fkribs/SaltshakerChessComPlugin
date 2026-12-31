@@ -1,6 +1,13 @@
 module.exports = {
   tracker, readGame: chessComReport,
   async onInit(api) {
+    let hangupOnGameEnd = false;
+    try {
+      hangupOnGameEnd = (await api.settings?.get?.("hangupOnGameEnd", false)) === true;
+    } catch { api.log("Could not read hangupOnGameEnd, using false"); }
+    const unsubscribeSetting = api.settings?.onChange?.(({ key, value }) => {
+      if (key === "hangupOnGameEnd") hangupOnGameEnd = value === true;
+    });
     const { browser, readChessComBoard } = api.host;
     if (!readChessComBoard || !api.stats?.registerChessCom) throw Error("Chess.com requires Saltshaker 3.20.7 or newer.");
     const observe = api.stats.registerChessCom(chessComReport);
@@ -12,8 +19,11 @@ module.exports = {
       current = undefined;
       retry = 0;
     }
+    function endGame() {
+      if (hangupOnGameEnd) leave();
+    }
     function match(next) {
-      if (!next) return leave();
+      if (!next) return endGame();
       if (current?.room !== next.room || current.seat !== next.seat) {
         leave();
         current = next;
@@ -32,7 +42,7 @@ module.exports = {
       const path = new URL(url).pathname;
       if (path === route) return;
       route = path;
-      leave();
+      endGame();
       generation++;
       id = update = undefined;
     }
@@ -41,7 +51,7 @@ module.exports = {
       try {
         const board = await readChessComBoard();
         if (!active || start !== generation) return;
-        if (!board) { if (++misses >= 8) leave(); return; }
+        if (!board) { if (++misses >= 8) endGame(); return; }
         misses = 0;
         match(board.match);
         if (id !== board.id) {
@@ -54,7 +64,7 @@ module.exports = {
         }
         update(board);
       } catch (error) {
-        if (++misses >= 8) leave();
+        if (++misses >= 8) endGame();
         if (active) api.log("[Chess.com] Board unavailable", error.message);
       } finally {
         if (active) timer = setTimeout(poll, 350);
@@ -63,6 +73,7 @@ module.exports = {
     api.on("browser:Navigated", reset);
     api.on("browser:WindowClosed", () => { leave(); active = false; clearTimeout(timer); api.stop(); });
     this.onDispose = async () => {
+      unsubscribeSetting?.();
       leave();
       active = false;
       clearTimeout(timer);

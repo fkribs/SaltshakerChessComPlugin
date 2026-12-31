@@ -14,6 +14,9 @@ users claiming opposite seats with the same public game ID and ordered roster
 fingerprint. No public API verifies the live roster. A modified client could
 impersonate a player. No handles are registered by voice matching.
 Spectators, guests, analysis boards and finished games do not request voice.
+Calls stay open after the game by default. Enable **Hang up on game end**
+in plugin settings to disconnect automatically. Stopping the plugin or joining
+a different match always leaves the previous room.
 Voice works with recording disabled. Do not give or request help during play.
 
 ## Stats
