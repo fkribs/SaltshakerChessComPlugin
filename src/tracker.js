@@ -16,7 +16,7 @@ const position = game => game.fen().split(" ")[0];
 function tracker(publish) {
   let game = new rules.Chess();
   let history = [], previous, last;
-  return ({ pieces, moves }) => {
+  function observe({ pieces, moves }) {
     const target = placement(pieces);
     const key = target + ":" + moves.join(" ");
     if (key === last) return;
@@ -75,5 +75,15 @@ function tracker(publish) {
     }
     // Do not invent intervening moves when several plies were missed.
     previous = pieces;
+  }
+
+  // Only a legal line from the initial position can drive odds. Inferred
+  // mid-game moves can still update the window title without opening bets.
+  return snapshot => {
+    observe(snapshot);
+    const { pieces, moves } = snapshot;
+    if (placement(pieces) !== position(game)) return null;
+    if (moves.length && (moves.length !== history.length || moves.some((m,i) => history[i] !== m))) return null;
+    return history.slice(0, 40).join(" ");
   };
 }

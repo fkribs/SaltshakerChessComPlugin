@@ -19,11 +19,28 @@ module.exports = {
       current = undefined;
       retry = 0;
     }
-    function endGame() {
+    let broadcast, lastLine, refreshAt;
+    function publish(kind, moves = lastLine) {
+      if (!broadcast) return;
+      api.sendEvent("gameEvent", { schemaVersion: 1, gameId: broadcast, kind, moves });
+      lastLine = moves;
+      refreshAt = Date.now() + 4000;
+      if (kind === "ended" || kind === "detached") broadcast = undefined;
+    }
+    function endGame(moves) {
+      publish("ended", moves ?? lastLine);
       if (hangupOnGameEnd) leave();
     }
-    function match(next) {
-      if (!next) return endGame();
+    function match(next, moves) {
+      if (!next) return endGame(moves);
+      const key = "chesscom:" + next.id + ":" + next.white + ":" + next.black;
+      if (next.white && next.black && broadcast !== key) {
+        publish("detached");
+        broadcast = key;
+        publish("started", moves);
+      } else if (broadcast && (lastLine !== moves || Date.now() >= refreshAt)) {
+        publish("updated", moves);
+      }
       if (current?.room !== next.room || current.seat !== next.seat) {
         leave();
         current = next;
@@ -53,7 +70,7 @@ module.exports = {
         if (!active || start !== generation) return;
         if (!board) { if (++misses >= 8) endGame(); return; }
         misses = 0;
-        match(board.match);
+        if (id !== undefined && id !== board.id) endGame();
         if (id !== board.id) {
           id = board.id;
           update = tracker(move => {
@@ -62,7 +79,7 @@ module.exports = {
             api.host.showChessComMove(uci);
           });
         }
-        update(board);
+        match(board.match, update(board));
       } catch (error) {
         if (++misses >= 8) endGame();
         if (active) api.log("[Chess.com] Board unavailable", error.message);
@@ -71,7 +88,7 @@ module.exports = {
       }
     }
     api.on("browser:Navigated", reset);
-    api.on("browser:WindowClosed", () => { leave(); active = false; clearTimeout(timer); api.stop(); });
+    api.on("browser:WindowClosed", () => { publish("detached"); leave(); active = false; clearTimeout(timer); api.stop(); });
     this.onDispose = async () => {
       unsubscribeSetting?.();
       leave();

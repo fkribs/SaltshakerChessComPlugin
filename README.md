@@ -19,6 +19,31 @@ in plugin settings to disconnect automatically. Stopping the plugin or joining
 a different match always leaves the previous room.
 Voice works with recording disabled. Do not give or request help during play.
 
+## Money matches
+
+In Money Matches, enter your Chess.com username, then temporarily put the
+verification code in your public profile Location. Confirm the link and
+restore your previous Location. Each player needs a separate verified account.
+Start a standard bullet, blitz or rapid game together within 15 minutes of
+acceptance. Rated and casual games qualify. Saltshaker checks the first
+qualifying game in the public archive and returns both stakes on a draw.
+The server keeps checking for up to six hours after the start deadline.
+If the archive is unavailable at that point, the stakes go to review.
+
+## Broadcast odds
+
+Start the broadcast before play. The plugin reports game boundaries separately
+from voice. While broadcasting, Saltshaker sends the game number and both
+public usernames to the server to look up the completed game. The plugin
+also reports the main line through move 20 when it matches the board.
+Betting pauses when moves are unavailable or one side leads by at least
+three material points. It reopens when the gap drops below three, then
+locks permanently after Black's 20th move. The server checks the reported
+line against Chess.com's official PGN before paying out. Draws, conflicting
+histories, missing verification and bets after the recorded end refund.
+Keep the broadcast open while the result is pending. Starting another game
+or closing the broadcast can refund unresolved bets.
+
 ## Stats
 
 In Chess settings enable recording for both sites. Chess.com results come
@@ -44,4 +69,4 @@ SaltshakerPlugins development catalog in sibling working trees. To test
 move observation play e4 e5 Nf3 on the analysis board. The desktop log
 should show g1f3. The live match reader needs signed-in testing after DOM
 changes. Run electron tests/chess-com-smoke.cjs in SaltshakerClient for an
-offline fixture using the packaged build.
+offline fixture using the packaged build. Pass the path to a local npm pack archive as the final argument to test a release candidate.

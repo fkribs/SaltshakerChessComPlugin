@@ -39,6 +39,21 @@ test("recover skipped plies only when notation agrees, ignore rewinds", () => {
   assert.deepEqual(found, ["e4","e5","Nf3"]);
 });
 
+test("price only a legal main line matching the rendered placement", () => {
+  const game = new Chess();
+  const update = plugin.tracker(()=>{});
+  assert.equal(update(snapshot(game)), "");
+  game.move("e4");
+  assert.equal(update(snapshot(game,false)), "e4");
+  const stale = snapshot(game);
+  game.move("e5");
+  assert.equal(update({...stale,moves:game.history()}), null);
+  assert.equal(update(snapshot(game)), "e4 e5");
+  assert.equal(plugin.tracker(()=>{})(snapshot(game,false)), null);
+  for (const m of "Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O f6 d4 exd4 Nxd4 c5 Nb3 Qxd1 Rxd1 Bd7 Nc3 O-O-O Be3 b6 a4 a5 Nd5 Bc6 c4 Ne7 Rd2 Ng6 Rad1 Ne5 Nb4 Rxd2 Rxd2 cxb4 c5 bxc5 Nxc5 Bxc5 Bxc5".split(" ")) game.move(m);
+  assert.equal(update(snapshot(game)),game.history().slice(0,40).join(" "));
+});
+
 test("attach mid-game with no list", () => {
   const game = new Chess(), found = [];
   const update = plugin.tracker(m => found.push(m.lan));
@@ -79,22 +94,23 @@ test("VM lifecycle, stale reads and window close", async () => {
 
 test("hold voice by default, switch rooms, and respect live hang-up changes", async () => {
   let tick, changed, match;
-  const calls = [], handlers = {};
+  const calls = [], games = [], handlers = {};
   const context = {module:{},URL,clearTimeout(){},setTimeout(fn){ tick=fn; }};
   require("node:vm").runInNewContext(require("node:fs").readFileSync("dist/index.js","utf8"),context);
   const instance = context.module.exports;
   const board = snapshot(new Chess());
-  match = {id:"12",room:"first",seat:"white"};
+  match = {id:"12",room:"first",seat:"white",white:"alice",black:"bob"};
   await instance.onInit({
     settings:{get:(_,fallback)=>fallback,onChange(fn){ changed=fn; }},
     stats:{registerChessCom:()=>()=>{}},
     host:{browser:{subscribe(){},unsubscribe(){},openWindow(){},closeWindow(){}},readChessComBoard:()=>({...board,match})},
-    sendEvent:(...args)=>calls.push(args), log(){},on:(key,fn)=>handlers[key]=fn,stop(){}
+    sendEvent:(...args)=>args[0]==="gameEvent" ? games.push([args[1].kind,args[1].gameId]) : calls.push(args), log(){},on:(key,fn)=>handlers[key]=fn,stop(){}
   });
   match = null;
   await tick();
   handlers["browser:Navigated"]({url:"https://www.chess.com/play/online"});
   assert.deepEqual(calls,[["connect","first","white"]]);
+  assert.deepEqual(games,[["started","chesscom:12:alice:bob"],["ended","chesscom:12:alice:bob"]]);
   match = {id:"13",room:"second",seat:"black"};
   await tick();
   assert.deepEqual(calls.slice(1),[["disconnect","first","white"],["connect","second","black"]]);
