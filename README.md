@@ -29,25 +29,22 @@ Start a standard bullet, blitz or rapid game together within 15 minutes of
 acceptance. Rated and casual games qualify. Game start enables money match
 labels on live broadcasts. The first clear result from either player's plugin
 settles the match immediately, even without a broadcast. Draws return both
-stakes. This trusts the reporting client. If the plugin misses the result,
-Saltshaker checks the first qualifying game in the public archive.
-If publication is delayed or events are missed, the server retries automatically
-for up to six hours after the start deadline.
-If the archive is unavailable at that point, the stakes go to review.
+stakes. This trusts the reporting client. At least one player must play in
+the plugin. If no game starts in time, no result arrives within five seconds
+of game end, or live updates stop for 45 seconds, both stakes are returned.
 
 ## Broadcast odds
 
 Start the broadcast before play. The plugin reports game boundaries separately
 from voice. While broadcasting, Saltshaker sends the game number and both
-public usernames to the server to look up the completed game. The plugin
+public usernames to the server along with the detected result. The plugin
 also reports the main line through move 20 when it matches the board.
 Betting pauses when moves are unavailable or one side leads by at least
 three material points. It reopens when the gap drops below three, then
-locks permanently after Black's 20th move. The server checks the reported
-line against Chess.com's official PGN before paying out. Draws, conflicting
-histories, missing verification and bets after the recorded end refund.
-Keep the broadcast open while the result is pending. Starting another game
-or closing the broadcast can refund unresolved bets.
+locks permanently after Black's 20th move. The broadcaster's plugin settles
+spectator bets immediately on a win and refunds draws. If the clock stops
+before the result dialog appears, betting pauses for up to five seconds.
+Missing results and cancelled broadcasts refund unresolved bets.
 
 ## Stats
 
