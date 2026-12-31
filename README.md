@@ -21,9 +21,10 @@ Voice works with recording disabled. Do not give or request help during play.
 
 ## Money matches
 
-In Money Matches, enter your Chess.com username, then temporarily put the
-verification code in your public profile Location. Confirm the link and
-restore your previous Location. Each player needs a separate verified account.
+Sign in through the Chess.com plugin on Saltshaker Desktop. In Money Matches,
+choose Link Chess.com and confirm the detected account. The desktop checks
+the signed-in username again on confirmation. Each player needs a separate
+account. This relies on the desktop reporting the username honestly.
 Start a standard bullet, blitz or rapid game together within 15 minutes of
 acceptance. Rated and casual games qualify. Saltshaker checks the first
 qualifying game in the public archive and returns both stakes on a draw.
