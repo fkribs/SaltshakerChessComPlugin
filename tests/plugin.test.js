@@ -8,6 +8,22 @@ function snapshot(game, list = true) {
     pieces: Object.fromEntries(game.board().flat().filter(Boolean).map(p => [p.square, p.color + p.type])) };
 }
 
+test("detects checkmate and stalemate from a matching replay without a dialog", () => {
+  for (const [line, expected] of [
+    ["f3 e5 g4 Qh4#", "black"],
+    ["e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#", "white"],
+    ["e3 a5 Qh5 Ra6 Qxa5 h5 Qxc7 Rah6 h4 f6 Qxd7+ Kf7 Qxb7 Qd3 Qxb8 Qh7 Qxc8 Kg6 Qe6", "draw"]
+  ]) {
+    const game = new Chess();
+    const update = plugin.tracker(() => {});
+    for (const move of line.split(" ")) game.move(move);
+    update(snapshot(game));
+    assert.equal(update.outcome, expected);
+    update(snapshot(new Chess()));
+    assert.equal(update.outcome, undefined);
+  }
+});
+
 for (const list of [true, false]) {
   test("castling, captures, en passant and promotions, list=" + list, () => {
     for (const line of ["e4 e5 Nf3 Nc6 Bc4 Nf6 O-O", "e4 a6 e5 d5 exd6", "a4 h5 a5 h4 a6 h3 axb7 hxg2 bxa8=N"]) {

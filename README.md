@@ -26,9 +26,13 @@ choose Link Chess.com and confirm the detected account. The desktop checks
 the signed-in username again on confirmation. Each player needs a separate
 account. This relies on the desktop reporting the username honestly.
 Start a standard bullet, blitz or rapid game together within 15 minutes of
-acceptance. Rated and casual games qualify. Saltshaker checks the first
-qualifying game in the public archive and returns both stakes on a draw.
-The server keeps checking for up to six hours after the start deadline.
+acceptance. Rated and casual games qualify. Game start enables money match
+labels on live broadcasts. The first clear result from either player's plugin
+settles the match immediately, even without a broadcast. Draws return both
+stakes. This trusts the reporting client. If the plugin misses the result,
+Saltshaker checks the first qualifying game in the public archive.
+If publication is delayed or events are missed, the server retries automatically
+for up to six hours after the start deadline.
 If the archive is unavailable at that point, the stakes go to review.
 
 ## Broadcast odds

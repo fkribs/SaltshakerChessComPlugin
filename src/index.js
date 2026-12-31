@@ -19,16 +19,22 @@ module.exports = {
       current = undefined;
       retry = 0;
     }
-    let broadcast, lastLine, refreshAt;
-    function publish(kind, moves = lastLine) {
+    let broadcast, lastLine, refreshAt, pendingResult;
+    function publish(kind, moves = lastLine, outcome) {
       if (!broadcast) return;
-      api.sendEvent("gameEvent", { schemaVersion: 1, gameId: broadcast, kind, moves });
+      api.sendEvent("gameEvent", { schemaVersion: 1, gameId: broadcast, kind, moves, ...(outcome ? { outcome } : {}) });
       lastLine = moves;
       refreshAt = Date.now() + 4000;
       if (kind === "ended" || kind === "detached") broadcast = undefined;
     }
-    function endGame(moves) {
-      publish("ended", moves ?? lastLine);
+    function endGame(moves, outcome) {
+      // The clock can stop before the result dialog renders.
+      if (broadcast) pendingResult = outcome ? undefined : broadcast;
+      else if (outcome && pendingResult) {
+        broadcast = pendingResult;
+        pendingResult = undefined;
+      }
+      publish("ended", moves ?? lastLine, outcome);
       if (hangupOnGameEnd) leave();
     }
     function match(next, moves) {
@@ -36,6 +42,7 @@ module.exports = {
       const key = "chesscom:" + next.id + ":" + next.white + ":" + next.black;
       if (next.white && next.black && broadcast !== key) {
         publish("detached");
+        pendingResult = undefined;
         broadcast = key;
         publish("started", moves);
       } else if (broadcast && (lastLine !== moves || Date.now() >= refreshAt)) {
@@ -60,6 +67,7 @@ module.exports = {
       if (path === route) return;
       route = path;
       endGame();
+      pendingResult = undefined;
       generation++;
       id = update = undefined;
     }
@@ -72,6 +80,7 @@ module.exports = {
         misses = 0;
         if (id !== undefined && id !== board.id) endGame();
         if (id !== board.id) {
+          pendingResult = undefined;
           id = board.id;
           update = tracker(move => {
             const uci = move.from + move.to + (move.promotion || "");
@@ -79,7 +88,9 @@ module.exports = {
             api.host.showChessComMove(uci);
           });
         }
-        match(board.match, update(board));
+        const moves = update(board);
+        if (board.match && !update.outcome) match(board.match, moves);
+        else endGame(moves, update.outcome || board.outcome);
       } catch (error) {
         if (++misses >= 8) endGame();
         if (active) api.log("[Chess.com] Board unavailable", error.message);

@@ -79,11 +79,16 @@ function tracker(publish) {
 
   // Only a legal line from the initial position can drive odds. Inferred
   // mid-game moves can still update the window title without opening bets.
-  return snapshot => {
+  const update = snapshot => {
+    update.outcome = undefined;
     observe(snapshot);
     const { pieces, moves } = snapshot;
     if (placement(pieces) !== position(game)) return null;
     if (moves.length && (moves.length !== history.length || moves.some((m,i) => history[i] !== m))) return null;
+    // Use the full replay, independent of the 40-ply spectator betting limit.
+    if (game.isCheckmate()) update.outcome = game.turn() === "w" ? "black" : "white";
+    else if (game.isStalemate() || game.isInsufficientMaterial()) update.outcome = "draw";
     return history.slice(0, 40).join(" ");
   };
+  return update;
 }
